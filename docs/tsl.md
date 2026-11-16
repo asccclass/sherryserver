@@ -148,7 +148,7 @@ TLSAutoAcceptTOS=false
 
 ## 本地驗收紀錄
 
-環境：Windows amd64、Go 1.27.2，使用本機 GCC 執行 race detector。以下測試使用暫存目錄、loopback listener、本地測試 CA；不連線至正式 CA，也不簽發公開網域憑證。
+環境：Windows amd64、Go 1.27.4，使用本機 GCC 執行 race detector。以下測試使用暫存目錄、loopback listener、本地測試 CA；不連線至正式 CA，也不簽發公開網域憑證。
 
 | 驗收項目 | 測試證據 |
 | --- | --- |

@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-//將jsonData string 轉成 data interface
+// 將jsonData string 轉成 data interface
 func (app *Page) convertString2Interface(jsonData, templateName string) (interface{}, error) {
 	var data interface{} // 解析 JSON 數據
 	if jsonData != "" {
