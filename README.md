@@ -1,6 +1,6 @@
 # sherryserver
 
-以 Go 標準庫 `net/http` 為基礎的 HTTP Server 套件，用來快速建立 Web 服務。已移除 gorilla 依賴，路由使用 Go 1.22 之後內建的 `http.ServeMux` 模式語法。
+以 Go 標準庫 `net/http` 為基礎的 HTTP Server 套件，用來快速建立 Web 服務。根套件路由使用 Go 1.22 之後內建的 `http.ServeMux` 模式語法；`libs/opa` 尚保留既有 `gorilla/mux` 相容介面。
 
 > 使用 AI Agent 開發或修改本專案時，請先閱讀 [AGENTS.md](./AGENTS.md)。
 
@@ -13,12 +13,12 @@
 
 ## 需求
 
-- Go 1.25 以上（以 `go.mod` 為準）
+- Go 1.27.4 以上（以 `go.mod` 為準）
 
 ## 安裝
 
 ```sh
-go get github.com/asccclass/SherryServer
+go get github.com/asccclass/sherryserver
 ```
 
 ## 快速開始
@@ -61,7 +61,7 @@ import (
 	"os"
 
 	"github.com/joho/godotenv"
-	SherryServer "github.com/asccclass/SherryServer"
+	SherryServer "github.com/asccclass/sherryserver"
 )
 
 func main() {
@@ -104,7 +104,7 @@ package main
 import (
 	"net/http"
 
-	SherryServer "github.com/asccclass/SherryServer"
+	SherryServer "github.com/asccclass/sherryserver"
 )
 
 func NewRouter(srv *SherryServer.Server, documentRoot string) *http.ServeMux {
@@ -141,8 +141,8 @@ go run .
 | `TemplateRoot` | 否 | `www/template`（範例 main.go 內） | 模板目錄 |
 | `SessionCookieAuthKey` | 是 | — | Cookie 簽章金鑰，至少 32 bytes 隨機值 |
 | `SessionCookieEncryptionKey` | 否 | — | Cookie 加密金鑰，長度須為 16、24 或 32 bytes |
-| `OriginAllowList` | <!-- TODO --> | — | 允許的來源，以 `;` 分隔 |
-| `AllowMethods` | <!-- TODO --> | — | 允許的 HTTP 方法，以 `;` 分隔 |
+| `OriginAllowList` | 否 | 空清單 | 允許的來源，以 `;` 分隔 |
+| `AllowMethods` | 否 | 空清單 | 允許的 HTTP 方法，以 `;` 分隔 |
 | `TLSAutoEnabled` | 否 | `false` | 是否啟用自動 TLS |
 | `TLSAutoDomains` | 自動 TLS 時 | — | 網域清單，以 `,` 分隔 |
 | `TLSAutoCacheDir` | 自動 TLS 時 | — | 憑證與 ACME 帳號快取目錄 |
@@ -151,7 +151,7 @@ go run .
 | `TLSAutoDirectoryURL` | 否 | 正式 CA | ACME directory URL |
 | `sslCertification`、`sslKeyfile` | 固定憑證時，兩者皆必填 | — | 憑證與私鑰路徑 |
 
-資料庫與其他變數（`DBMSType`、`DBSERVER`、`DBNAME`、`DBLOGIN`、`DBPASSWORD`、`DBPath`、`TempRoot`、`QRCodePath`、`datafiles`、`socketiologfile`、`ServerURL`）：<!-- TODO: 補上各自的必填、預設與使用的模組 -->
+`ServerURL` 由 `libs/mail` 使用，預設為 `http://localhost:8080`。舊文件曾列出的 `DBMSType`、`DBSERVER`、`DBNAME`、`DBLOGIN`、`DBPASSWORD`、`DBPath`、`TempRoot`、`QRCodePath`、`datafiles`、`socketiologfile` 目前沒有 Go 原始碼讀取；若應用程式自行使用，請由應用程式負責驗證。
 
 ## HTTPS 與自動 TLS 憑證
 
@@ -222,7 +222,7 @@ docker run --name sherryserver -p 443:8443 --env-file ./envfile \
 ### DB Login Service
 
 ```go
-import DBLoginService "github.com/asccclass/SherryServer/libs/dblogin"
+import DBLoginService "github.com/asccclass/sherryserver/libs/dblogin"
 
 loginService, err := DBLoginService.NewDBLoginService(srv)
 if err == nil {
@@ -236,7 +236,7 @@ if err == nil {
 
 ### 記錄錯誤
 
-<!-- TODO: 補上完整程式碼與 import（例如 zap），並說明 Logger 的型別 -->
+`srv.Logger` 的型別是 `*zap.Logger`；使用欄位時需 import `go.uber.org/zap`：
 
 ```go
 srv.Logger.Info("Server stopped")
