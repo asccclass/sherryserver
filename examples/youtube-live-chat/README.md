@@ -1,5 +1,7 @@
 # YouTube 直播留言分句轉送範例（sherryserver）
 
+> 此為功能整合示範，保留既有架構。新建應用請使用 [basic 標準範例](../basic/README.md)。
+
 此範例示範如何使用 `github.com/asccclass/sherryserver` 建立 Web server，做到：
 
 1. 在 Web UI 輸入 YouTube 直播 `videoId`，開始 / 停止抓取留言。

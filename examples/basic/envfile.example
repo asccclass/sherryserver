@@ -1,0 +1,12 @@
+# 複製成 envfile；實際設定只留本機，不提交。
+SystemName=MyApp
+PORT=8080
+DocumentRoot=www/html
+TemplateRoot=www/template
+# 必填：自行產生至少 32 bytes 隨機金鑰，見 README.md。
+SessionCookieAuthKey=
+# 選填：長度必須剛好 16、24 或 32 bytes。
+# SessionCookieEncryptionKey=
+OriginAllowList=http://localhost:8080
+AllowMethods=POST;GET;DELETE;PUT
+TLSAutoEnabled=false

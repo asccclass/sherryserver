@@ -3,3 +3,6 @@ test
 lib/register/*
 old
 x
+
+# 實際設定留本機，樣板使用 envfile.example。
+envfile
