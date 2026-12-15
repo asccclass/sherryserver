@@ -53,6 +53,7 @@ cd examples/youtube-live-chat && go build ./... && go test ./...
 | `customerwriter.go` | 自訂 ResponseWriter | 包裝既有 writer，並在底層支援時保留 `http.Flusher` |
 | `tlsconfig.go` / `*_test.go` | TLS 與 autocert 設定 | 有測試，改動必須同步更新測試 |
 | `libs/` | 可選功能模組（例如 `libs/dblogin`） | 新功能一律放這裡 |
+| `examples/basic/` | 標準應用與下游 AI 指引 | 修改時同步 README |
 | `examples/` | 可執行範例，各有自己的 README | 不可被根 package import |
 | `docs/` | 設計文件（`tsl.md`、`websocket.md`） | 行為變更時同步更新 |
 
@@ -81,10 +82,10 @@ cd examples/youtube-live-chat && go build ./... && go test ./...
 
 | 名稱 | 必填 | 預設 | 說明 |
 |---|---|---|---|
-| `PORT` | 否 | `80`（範例 main.go 內） | listen port |
-| `DocumentRoot` | 否 | `www/html`（範例 main.go 內） | 靜態檔根目錄 |
-| `TemplateRoot` | 否 | `www/template`（範例 main.go 內） | 模板根目錄 |
-| `SessionCookieAuthKey` | 是（範例要求） | — | Cookie 簽章金鑰，至少 32 bytes 隨機值 |
+| `PORT` | 否 | `8080`（標準範例 server.go 內） | listen port |
+| `DocumentRoot` | 否 | `www/html`（標準範例 server.go 內） | 靜態檔根目錄 |
+| `TemplateRoot` | 否 | `www/template`（標準範例 server.go 內） | 模板根目錄 |
+| `SessionCookieAuthKey` | 是（NewServer 驗證） | — | Cookie 簽章金鑰，至少 32 bytes 隨機值 |
 | `SessionCookieEncryptionKey` | 否 | — | 若設定，長度必須剛好 16、24 或 32 bytes |
 | `OriginAllowList` | 否 | 空清單 | `server.go`；允許來源，以 `;` 分隔 |
 | `AllowMethods` | 否 | 空清單 | `server.go`；允許方法，以 `;` 分隔，如 `POST;GET;DELETE;PUT` |
@@ -116,75 +117,16 @@ TLS 行為的完整規格以 `docs/tsl.md` 為準。重點限制：
 - 只接受 `TLSAutoDomains` 列出的 SNI；使用 TLS-ALPN-01，不開 port 80、不做 HTTP 轉址。
 - 預設最低 TLS 1.2；自訂 `TLSConfig` 的規則見 `docs/tsl.md`。
 
-## 6. 最小可執行範例
+## 6. 標準應用範例與下游指引
 
-在使用此套件的應用程式中（兩個檔案都在 `package main`）：
-
-```go
-// main.go
-package main
-
-import (
-	"fmt"
-	"os"
-
-	"github.com/joho/godotenv"
-	SherryServer "github.com/asccclass/sherryserver"
-)
-
-func main() {
-	if err := godotenv.Load("envfile"); err != nil {
-		fmt.Println(err.Error())
-		return
-	}
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "80"
-	}
-	documentRoot := os.Getenv("DocumentRoot")
-	if documentRoot == "" {
-		documentRoot = "www/html"
-	}
-	templateRoot := os.Getenv("TemplateRoot")
-	if templateRoot == "" {
-		templateRoot = "www/template"
-	}
-
-	srv, err := SherryServer.NewServer(":"+port, documentRoot, templateRoot)
-	if err != nil {
-		panic(err)
-	}
-	router := NewRouter(srv, documentRoot)
-	if router == nil {
-		fmt.Println("router is nil")
-		return
-	}
-	srv.Server.Handler = router
-	srv.Start()
-}
-```
-
-```go
-// router.go
-package main
-
-import (
-	"net/http"
-
-	SherryServer "github.com/asccclass/sherryserver"
-)
-
-func NewRouter(srv *SherryServer.Server, documentRoot string) *http.ServeMux {
-	router := http.NewServeMux()
-
-	staticfileserver := SherryServer.StaticFileServer{StaticPath: documentRoot}
-	staticfileserver.AddRouter(router)
-
-	// router.HandleFunc("GET /api/notes", GetAll)
-	// router.HandleFunc("POST /api/notes", Post)
-	return router
-}
-```
+- 本檔規範套件維護；下游應用另遵循 [docs/application-conventions.md](docs/application-conventions.md)。
+- 新建引用本套件的應用，除非使用者指定其他架構，必須建立 server.go、router.go、envfile；唯一 main 放在 server.go，路由集中在 router.go。
+- 可執行標準來源為 [examples/basic](examples/basic/README.md)，不要在本文件重複貼另一份程式碼。
+- 下游應用複製 basic 的 AGENTS.md、CLAUDE.md 與 .gitignore；不要直接複製套件根目錄的維護規則。
+- 修改標準範例時，同步 README 的程式區塊、設定表與 application-conventions，保持啟動順序及預設值一致。
+- envfile.example 保存無機密樣板，實際 envfile 只留本機。先載入 envfile 再讀取建構參數，系統環境變數優先。
+- YouTube 範例保留既有架構，僅作功能整合示範，新建專案以 basic 為準。
+- 根目錄 server.go 屬 library，不可改成 package main 或替換為應用入口。
 
 ## 7. 規則
 

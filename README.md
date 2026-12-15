@@ -21,57 +21,72 @@
 go get github.com/asccclass/sherryserver
 ```
 
+## 標準建立方式
+
+新建引用本套件的應用時，除非使用者明確指定其他架構，**必須使用 server.go、router.go、envfile**。
+兩個 Go 檔同屬 package main；唯一的 func main() 放在 server.go，路由集中在 router.go。
+不得自行改成 main.go、合併入口與路由或改用其他 Web 框架。既有應用僅依使用者要求調整。
+
+可執行來源：[examples/basic](./examples/basic/README.md)。完整規範：[下游應用程式規範](./docs/application-conventions.md)。
+新應用一併複製範例的 AGENTS.md、CLAUDE.md 與 .gitignore；go get 不會自動載入依賴套件的 AI 指引。
+套件根目錄的 server.go 是 library 實作，與下游應用的同名入口檔不同。
+
 ## 快速開始
 
-專案結構：
-
-```
+```text
 myapp/
-├── main.go
+├── go.mod
+├── server.go
 ├── router.go
-├── envfile
-└── www/html/        # 靜態檔案
+├── envfile             # 本機設定，不提交
+├── envfile.example     # 可提交的無機密樣板
+├── AGENTS.md
+├── CLAUDE.md
+├── .gitignore
+└── www/html/index.html
 ```
 
 ### `envfile`
 
-```
+將標準範例 envfile.example 複製成 envfile，再自行產生 Cookie 簽章金鑰。
+產生金鑰與建立獨立 Go module 的步驟見 [範例 README](./examples/basic/README.md)。
+
+```dotenv
+# 複製成 envfile；實際設定只留本機，不提交。
 SystemName=MyApp
 PORT=8080
 DocumentRoot=www/html
-TemplateRoot=www/template/
-
-# Cookie 簽章金鑰：請自行產生，不要沿用範例值
-# 產生方式：openssl rand -base64 32
-SessionCookieAuthKey=replace-with-at-least-32-random-bytes
-# 選填：Cookie 加密金鑰，若設定長度必須剛好 16、24 或 32 bytes
-# SessionCookieEncryptionKey=replace-with-32-random-bytes
-
-OriginAllowList=https://app.example.com;http://localhost:8080
+TemplateRoot=www/template
+# 必填：自行產生至少 32 bytes 隨機金鑰，見 README.md。
+SessionCookieAuthKey=
+# 選填：長度必須剛好 16、24 或 32 bytes。
+# SessionCookieEncryptionKey=
+OriginAllowList=http://localhost:8080
 AllowMethods=POST;GET;DELETE;PUT
+TLSAutoEnabled=false
 ```
 
-### `main.go`
+### `server.go`
 
 ```go
 package main
 
 import (
-	"fmt"
+	"log"
 	"os"
 
-	"github.com/joho/godotenv"
 	SherryServer "github.com/asccclass/sherryserver"
+	"github.com/joho/godotenv"
 )
 
 func main() {
+	// 先載入設定，再決定傳給 NewServer 的連接埠與目錄；系統環境變數優先。
 	if err := godotenv.Load("envfile"); err != nil {
-		fmt.Println(err.Error())
-		return
+		log.Fatal(err)
 	}
 	port := os.Getenv("PORT")
 	if port == "" {
-		port = "80"
+		port = "8080"
 	}
 	documentRoot := os.Getenv("DocumentRoot")
 	if documentRoot == "" {
@@ -84,13 +99,9 @@ func main() {
 
 	srv, err := SherryServer.NewServer(":"+port, documentRoot, templateRoot)
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 	router := NewRouter(srv, documentRoot)
-	if router == nil {
-		fmt.Println("router is nil")
-		return
-	}
 	srv.Server.Handler = router // 若要自訂跨來源保護，可在此包裝 handler
 	srv.Start()
 }
@@ -109,6 +120,10 @@ import (
 
 func NewRouter(srv *SherryServer.Server, documentRoot string) *http.ServeMux {
 	router := http.NewServeMux()
+	router.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = w.Write([]byte("ok\n"))
+	})
 
 	// 靜態資源（CSS、圖片、文件）
 	staticfileserver := SherryServer.StaticFileServer{StaticPath: documentRoot}
@@ -122,9 +137,11 @@ func NewRouter(srv *SherryServer.Server, documentRoot string) *http.ServeMux {
 }
 ```
 
-若專案採用 server-side template 加 HTMX，`/` 由應用程式路由輸出模板頁面；`StaticFileServer` 只負責靜態資源。
+若採用 server-side template 加 HTMX，/ 由應用路由輸出模板頁面，StaticFileServer 負責靜態資源。
 
 ### 執行
+
+在應用目錄執行，才能讀取 envfile 與 www/html；不要只執行 go run server.go。
 
 ```sh
 go run .
@@ -132,13 +149,13 @@ go run .
 
 ## 設定（環境變數）
 
-設定在 `NewServer()` 載入 `envfile` 後讀取。**系統環境變數優先於檔案**，修改後須重新啟動。
+入口先載入 `envfile`，再讀取連接埠與目錄並傳給 `NewServer()`；建構函式也會載入該檔。即使設定全部來自系統環境，仍須存在磁碟上的 `envfile`。**系統環境變數優先於檔案**，修改後須重新啟動。
 
 | 名稱 | 必填 | 預設 | 說明 |
 |---|---|---|---|
-| `PORT` | 否 | `80`（範例 main.go 內） | listen port |
-| `DocumentRoot` | 否 | `www/html`（範例 main.go 內） | 靜態檔案目錄 |
-| `TemplateRoot` | 否 | `www/template`（範例 main.go 內） | 模板目錄 |
+| `PORT` | 否 | `8080`（標準範例 server.go 內） | listen port |
+| `DocumentRoot` | 否 | `www/html`（標準範例 server.go 內） | 靜態檔案目錄 |
+| `TemplateRoot` | 否 | `www/template`（標準範例 server.go 內） | 模板目錄 |
 | `SessionCookieAuthKey` | 是 | — | Cookie 簽章金鑰，至少 32 bytes 隨機值 |
 | `SessionCookieEncryptionKey` | 否 | — | Cookie 加密金鑰，長度須為 16、24 或 32 bytes |
 | `OriginAllowList` | 否 | 空清單 | 允許的來源，以 `;` 分隔 |
@@ -315,6 +332,8 @@ func main() {
 ```
 
 ## 範例
+
+- [examples/basic](./examples/basic/README.md)：新建應用的標準來源。YouTube 範例保留既有整合架構，定位為功能示範。
 
 - [examples/youtube-live-chat](./examples/youtube-live-chat/README.md)：Web UI 輸入 `videoId` 與 `apiKey`，輪詢 YouTube Data API v3 取得直播留言，分句後經 WebSocket 轉送至外部 server，並在 UI 顯示 sent、status、error、external 事件。
 
