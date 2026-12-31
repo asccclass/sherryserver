@@ -105,10 +105,10 @@ func (app *Page) minus(a, b float64) float64 {
 
 // 08.取得月份
 func (app *Page) getArrayValueByMonth(a []any) any {
-	if len(a) == 0 {
-		return 0
-	}
 	i := int(time.Now().Month()) - 1
+	if i < 0 || i >= len(a) {
+		return nil // 陣列太短時安全回 nil，不 panic
+	}
 	return a[i]
 }
 
@@ -126,5 +126,8 @@ func (app *Page) getFieldValue(data []any, fieldName, fieldValue, valName string
 
 // 10.透過 Index 取得陣列內容
 func (app *Page) getArrayValueByIndex(a []any, idx int) any {
+	if idx < 0 || idx >= len(a) {
+		return nil // 越界時安全回 nil，不 panic
+	}
 	return a[idx]
 }
