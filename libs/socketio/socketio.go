@@ -2,12 +2,15 @@ package SherrySocketIO
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"github.com/asccclass/sherrytime"
 	"github.com/coder/websocket"
-	"io/ioutil"
+	"io"
 	"net/http"
+	"os"
+	"strings"
 	"sync"
 	"time"
 )
@@ -47,13 +50,45 @@ type MessagePackage struct {
 // }
 
 // 送出訊息給全部的Client
+// 先在鎖內複製訂閱者清單再送出，避免慢訂閱者阻塞持鎖廣播；
+// 緩衝滿的訂閱者直接跳過（不阻塞其他訂閱者）。
 func (app *SrySocketio) BroadCastMessageWs(message []byte) {
 	app.subscribersMu.Lock()
-	defer app.subscribersMu.Unlock()
-
+	subs := make([]*subscriber, 0, len(app.subscribers))
 	for s := range app.subscribers {
-		s.msgs <- message
+		subs = append(subs, s)
 	}
+	app.subscribersMu.Unlock()
+
+	for _, s := range subs {
+		select {
+		case s.msgs <- message:
+		default:
+		}
+	}
+}
+
+func (app *SrySocketio) removeSubscriber(subscriber *subscriber) {
+	app.subscribersMu.Lock()
+	delete(app.subscribers, subscriber)
+	app.subscribersMu.Unlock()
+}
+
+// authorized 檢查請求是否帶有正確的 SOCKETIO_AUTH_TOKEN。
+// 未設定 token 時一律拒絕（fail-closed）。來源：Authorization: Bearer <token> 或 ?token=。
+func (app *SrySocketio) authorized(r *http.Request) bool {
+	expected := os.Getenv("SOCKETIO_AUTH_TOKEN")
+	if expected == "" {
+		return false
+	}
+	provided := ""
+	if h := r.Header.Get("Authorization"); strings.HasPrefix(h, "Bearer ") {
+		provided = strings.TrimSpace(strings.TrimPrefix(h, "Bearer "))
+	}
+	if provided == "" {
+		provided = r.URL.Query().Get("token")
+	}
+	return provided != "" && subtle.ConstantTimeCompare([]byte(provided), []byte(expected)) == 1
 }
 
 // 送出訊息給特定的channel
@@ -80,11 +115,16 @@ func (app *SrySocketio) addSubscriber(subscriber *subscriber) {
 
 // 處理 /ws
 func (app *SrySocketio) Listen(w http.ResponseWriter, r *http.Request) {
+	if !app.authorized(r) {
+		http.Error(w, "unauthorized", http.StatusForbidden)
+		return
+	}
 	var c *websocket.Conn
 	subscriber := &subscriber{
 		msgs: make(chan []byte, app.subscriberMessageBuffer),
 	}
 	app.addSubscriber(subscriber)
+	defer app.removeSubscriber(subscriber)
 
 	ctx := r.Context()
 	c, err := websocket.Accept(w, r, nil)
@@ -112,10 +152,14 @@ func (app *SrySocketio) Listen(w http.ResponseWriter, r *http.Request) {
 
 // 處理 /sendmessage
 func (app *SrySocketio) SendMessageInString(w http.ResponseWriter, r *http.Request) {
-	b, err := ioutil.ReadAll(r.Body)
+	if !app.authorized(r) {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
 	defer r.Body.Close()
+	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 64*1024))
 	if err != nil {
-		fmt.Println(err)
+		http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
 		return
 	}
 	app.BroadCastMessageWs(b)
