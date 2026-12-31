@@ -14,6 +14,7 @@ type AhoCorasick struct {
 	root       *TrieNode
 	PatternNum int
 	Sep        string
+	patterns   []string
 }
 
 func (ac *AhoCorasick) AddPattern(pattern string) {
@@ -30,6 +31,7 @@ func (ac *AhoCorasick) AddPattern(pattern string) {
 		current = current.children[ch]
 	}
 	current.output = append(current.output, pattern)
+	ac.patterns = append(ac.patterns, pattern)
 	ac.PatternNum = ac.PatternNum + 1
 }
 
@@ -82,13 +84,35 @@ func (ac *AhoCorasick) buildFailTransitions() {
 
 // 取得 output 資料
 func (ac *AhoCorasick) GetPattern(sep string) string {
-	if len(ac.root.output) == 0 {
+	if len(ac.patterns) == 0 {
 		return ""
 	}
 	if sep == "" {
 		sep = ac.Sep
 	}
-	return strings.Join(ac.root.output, sep)
+	return strings.Join(ac.patterns, sep)
+}
+
+// ContainsExact 僅在 text 與某個 pattern 完全相等時回傳 true。
+// 與 Search（子字串/多模式比對）不同，不可對 Origin 或 HTTP method 使用 Search。
+func (ac *AhoCorasick) ContainsExact(text string) bool {
+	if ac == nil || ac.root == nil || text == "" {
+		return false
+	}
+	current := ac.root
+	for _, ch := range text {
+		next, ok := current.children[ch]
+		if !ok {
+			return false
+		}
+		current = next
+	}
+	for _, p := range current.output {
+		if p == text {
+			return true
+		}
+	}
+	return false
 }
 
 func (ac *AhoCorasick) Search(text string) ([]string, bool) {
