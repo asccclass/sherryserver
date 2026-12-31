@@ -43,6 +43,9 @@ func tlsSettingsFromEnv() (tlsSettings, error) {
 		}
 	}
 	if !c.auto {
+		if (c.certFile == "") != (c.keyFile == "") {
+			return c, fmt.Errorf("sslCertification and sslKeyfile must be set together")
+		}
 		return c, nil
 	}
 	if c.certFile != "" || c.keyFile != "" {
