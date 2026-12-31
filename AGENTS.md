@@ -86,7 +86,7 @@ cd examples/youtube-live-chat && go build ./... && go test ./...
 | `DocumentRoot` | 否 | `www/html`（標準範例 server.go 內） | 靜態檔根目錄 |
 | `TemplateRoot` | 否 | `www/template`（標準範例 server.go 內） | 模板根目錄 |
 | `SessionCookieAuthKey` | 是（NewServer 驗證） | — | Cookie 簽章金鑰，至少 32 bytes 隨機值 |
-| `SessionCookieEncryptionKey` | 否 | — | 若設定，長度必須剛好 16、24 或 32 bytes |
+| `SessionCookieEncryptionKey` | 是（NewServer 驗證） | — | Cookie 加密金鑰，長度必須剛好 16、24 或 32 bytes |
 | `OriginAllowList` | 否 | 空清單 | `server.go`；允許來源，以 `;` 分隔 |
 | `AllowMethods` | 否 | 空清單 | `server.go`；允許方法，以 `;` 分隔，如 `POST;GET;DELETE;PUT` |
 | `TLSAutoEnabled` | 否 | `false` | 是否啟用自動 TLS |
@@ -95,11 +95,13 @@ cd examples/youtube-live-chat && go build ./... && go test ./...
 | `TLSAutoAcceptTOS` | 自動 TLS 時必填 | — | 同意 ACME CA 條款後設為 `true` |
 | `TLSAutoEmail` | 否 | — | |
 | `TLSAutoDirectoryURL` | 否 | 正式 CA | 首次部署建議先用 staging |
-| `sslCertification` / `sslKeyfile` | 固定憑證 HTTPS 時，兩者皆必填 | — | 只給其中一個會退回 HTTP |
+| `sslCertification` / `sslKeyfile` | 固定憑證 HTTPS 時，兩者皆必填 | — | 只給其中一個會報錯（不退回 HTTP） |
 | `SystemName` | 否 | 空字串 | `server.go`；服務名稱 |
 | `TemplateRoot` | `libs/pages` 啟用時必填 | 範例為 `www/template` | `libs/pages/pages.go`；模板目錄 |
 | `EndPoint`, `ClientID`, `ClientSecret`, `RedirectUri`, `Scope`, `TokenUrl`, `UserUrl`, `JwtKey` | `libs/oauth` 啟用時皆必填 | — | `libs/oauth/oauth.go` |
-| `OPAFile`, `OPAJWTSecret` | `libs/opa` 啟用時皆必填 | — | `libs/opa/opa.go` |
+| `OPAFile`, `OPAJWTSecret` | `libs/opa` 啟用時皆必填 | — | `libs/opa/opa.go`；`ClientSecret` 改由請求的 `X-Client-Secret` 標頭或 `clientSecret` 查詢參數傳入 |
+| `SOCKETIO_AUTH_TOKEN` | `libs/socketio` 啟用時必填 | — | 未設定時所有 socketio 請求皆拒絕；以 `Authorization: Bearer` 或 `?token=` 驗證 |
+| `NTFY_AUTH_TOKEN` | `libs/ntfy` 啟用時必填 | — | 未設定時 `POST /ntfy/send` 皆回 401；以 `Authorization: Bearer` 或 `?token=` 驗證 |
 | `SSEServerURL` | 否 | 空字串 | `libs/errorexecuter`；未設定時略過 SSE 通知 |
 | `ErrorLineNotifyToken` | 否 | 原始碼內既有相容預設值 | `libs/errorexecuter`；部署時應明確設定，後續宜移除舊預設值 |
 | `ErrorLineNotifyURL` | 否 | `https://notify-api.line.me/api/notify` | `libs/errorexecuter` |

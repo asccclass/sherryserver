@@ -167,6 +167,8 @@ go run .
 | `TLSAutoEmail` | 否 | — | ACME 帳號 Email |
 | `TLSAutoDirectoryURL` | 否 | 正式 CA | ACME directory URL |
 | `sslCertification`、`sslKeyfile` | 固定憑證時，兩者皆必填 | — | 憑證與私鑰路徑 |
+| `SOCKETIO_AUTH_TOKEN` | `libs/socketio` 啟用時 | — | 未設定時所有 socketio 請求皆拒絕；以 `Authorization: Bearer` 或 `?token=` 驗證 |
+| `NTFY_AUTH_TOKEN` | `libs/ntfy` 啟用時 | — | 未設定時 `POST /ntfy/send` 皆回 401；以 `Authorization: Bearer` 或 `?token=` 驗證 |
 
 `ServerURL` 由 `libs/mail` 使用，預設為 `http://localhost:8080`。舊文件曾列出的 `DBMSType`、`DBSERVER`、`DBNAME`、`DBLOGIN`、`DBPASSWORD`、`DBPath`、`TempRoot`、`QRCodePath`、`datafiles`、`socketiologfile` 目前沒有 Go 原始碼讀取；若應用程式自行使用，請由應用程式負責驗證。
 

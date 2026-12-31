@@ -46,7 +46,7 @@ go run .
 - `EXTERNAL_WS_URL`：外部 WebSocket server URL（由後端環境變數提供）
 - `EXTERNAL_WS_ALLOWED_HOSTS`：可選，允許的外部 WebSocket host 清單（逗號分隔）；未設定時預設只允許 `EXTERNAL_WS_URL` 的 host
 - `SessionCookieAuthKey`：sherryserver 必要設定（至少 32 bytes）
-- `SessionCookieEncryptionKey`：可選（16/24/32 bytes）
+- `SessionCookieEncryptionKey`：必填（16/24/32 bytes）
 
 ---
 
