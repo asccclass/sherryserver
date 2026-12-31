@@ -21,9 +21,15 @@ type ErrorExecuter struct {
 // 輸出訊息to Web
 func (ee *ErrorExecuter) Message2Web(w http.ResponseWriter, title string, err error) {
 	w.Header().Set("Content-Type", "application/json;charset=UTF-8")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
+	// 以 json.Marshal 序列化，避免 err 含引號/換行時破壞 JSON 結構；
+	// 不再送 wildcard CORS（跨來源由上層 CheckCROS 處理）。
+	body, marshalErr := json.Marshal(map[string]string{title: err.Error()})
+	if marshalErr != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
 	w.WriteHeader(http.StatusOK)
-	fmt.Fprintf(w, "{\""+title+"\": \"%s\"}", err.Error())
+	_, _ = w.Write(body)
 }
 
 // 輸出錯誤訊息to Web
@@ -37,10 +43,11 @@ func (ee *ErrorExecuter) Error2SSE(url, msg string) {
 		return
 	}
 	if url == "" {
-		url := os.Getenv("SSEServerURL")
-		if url == "" {
+		envURL := os.Getenv("SSEServerURL")
+		if envURL == "" {
 			return
 		}
+		url = envURL
 	}
 	payload := bytes.NewBuffer([]byte(msg))
 	timeout := time.Duration(10 * time.Second) //超时时间50ms
