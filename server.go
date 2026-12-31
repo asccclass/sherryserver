@@ -72,12 +72,20 @@ func newSessionManagerFromEnv() (*sessions.CookieStore, error) {
 
 	encryptionKey := strings.TrimSpace(os.Getenv(sessionCookieEncryptionKeyEnv))
 	if encryptionKey == "" {
-		return sessions.NewCookieStore([]byte(authKey)), nil
+		return nil, fmt.Errorf("envfile's param %s not set", sessionCookieEncryptionKeyEnv)
 	}
 	if len(encryptionKey) != 16 && len(encryptionKey) != 24 && len(encryptionKey) != 32 {
 		return nil, fmt.Errorf("%s must be 16, 24, or 32 bytes", sessionCookieEncryptionKeyEnv)
 	}
-	return sessions.NewCookieStore([]byte(authKey), []byte(encryptionKey)), nil
+	store := sessions.NewCookieStore([]byte(authKey), []byte(encryptionKey))
+	store.Options = &sessions.Options{
+		Path:     "/",
+		MaxAge:   24 * 60 * 60,
+		Secure:   true,
+		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
+	}
+	return store, nil
 }
 
 // shutdown 關閉伺服器程序

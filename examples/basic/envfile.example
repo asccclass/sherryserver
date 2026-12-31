@@ -5,7 +5,7 @@ DocumentRoot=www/html
 TemplateRoot=www/template
 # 必填：自行產生至少 32 bytes 隨機金鑰，見 README.md。
 SessionCookieAuthKey=
-# 選填：長度必須剛好 16、24 或 32 bytes。
+# 必填：長度必須剛好 16、24 或 32 bytes（用於加密 session cookie）。
 # SessionCookieEncryptionKey=
 OriginAllowList=http://localhost:8080
 AllowMethods=POST;GET;DELETE;PUT
