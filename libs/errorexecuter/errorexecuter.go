@@ -47,7 +47,7 @@ func (ee *ErrorExecuter) Error2SSE(url, msg string) {
 	client := &http.Client{
 		Timeout: timeout,
 		Transport: &http.Transport{
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+			TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12},
 		},
 	}
 	req, err := http.NewRequest("POST", url, payload)
@@ -74,7 +74,7 @@ func (ee *ErrorExecuter) Error2AS(systemName string, err error) {
 	client := &http.Client{
 		Timeout: timeout,
 		Transport: &http.Transport{
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+			TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12},
 		},
 	}
 	req, err := http.NewRequest("POST", ee.ActionScriptURL, payload)
@@ -101,7 +101,7 @@ func (ee *ErrorExecuter) Error2Line(systemName string, err error) {
 	client := &http.Client{
 		Timeout: timeout,
 		Transport: &http.Transport{
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+			TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12},
 		},
 	}
 	req, err := http.NewRequest("POST", ee.LineNotifyURL, payload)
@@ -131,7 +131,7 @@ func NewErrorExecuter() (*ErrorExecuter, error) {
 	lineNotifyToken = os.Getenv("ErrorLineNotifyToken")
 	lineNotifyURL = os.Getenv("ErrorLineNotifyURL")
 	if lineNotifyToken == "" {
-		lineNotifyToken = "fD4Dj6x2Ujjjt8IPWwsXtlf5GAKbaNkYuicxS13e4lL"
+		return nil, fmt.Errorf("ErrorLineNotifyToken 未設定")
 	}
 	if lineNotifyURL == "" {
 		lineNotifyURL = "https://notify-api.line.me/api/notify"
