@@ -108,9 +108,7 @@ func (app *Calendar) generateCalendarData(year int, month time.Month) Calendar {
 }
 
 func (app *Calendar) handleCalendar(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Access-Control-Allow-Origin", "*") // 設置 CORS 頭
-	w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+	// 不再送 wildcard CORS；跨來源由上層 CheckCROS 以允許清單處理。
 	if r.Method == "OPTIONS" { // 處理 OPTIONS 請求
 		w.WriteHeader(http.StatusOK)
 		return
@@ -146,7 +144,7 @@ func (app *Calendar) handleCalendar(w http.ResponseWriter, r *http.Request) {
 
 // 設置路由
 func (app *Calendar) AddRouter(router *http.ServeMux) {
-	http.HandleFunc("GET /calendar", app.handleCalendar)
+	router.HandleFunc("GET /calendar", app.handleCalendar)
 }
 
 // 初始化SrySocketio
