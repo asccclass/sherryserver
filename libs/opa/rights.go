@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 
 	"github.com/open-policy-agent/opa/rego"
 )
@@ -30,7 +32,14 @@ func (app *SryOpa) checkRights(system string, q *Rights) error {
 	if system == "" || q == nil || q.User == "" || q.Action == "" || q.Object == "" {
 		return fmt.Errorf("OPA check: system, user, action and object are required")
 	}
-	file := filepath.Join(app.Path, "rego", system+".rego")
+	if !regexp.MustCompile(`^[A-Za-z0-9_-]+$`).MatchString(system) {
+		return fmt.Errorf("invalid system name")
+	}
+	base := filepath.Join(app.Path, "rego")
+	file := filepath.Join(base, system+".rego")
+	if rel, err := filepath.Rel(base, file); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return fmt.Errorf("invalid policy path")
+	}
 	policy, err := app.ReadPolicy(file)
 	if err != nil {
 		return fmt.Errorf("policy file not found: %w", err)

@@ -1,6 +1,7 @@
 package SryOPA
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -39,9 +40,18 @@ func (app *SryOpa) getAccessTokenFromWeb(w http.ResponseWriter, r *http.Request)
 	}
 	system, _ := claims["iss"].(string)
 	user, _ := claims["sub"].(string)
+	// ClientSecret 透過 X-Client-Secret 標頭或 clientSecret 查詢參數傳入。
+	provided := r.Header.Get("X-Client-Secret")
+	if provided == "" {
+		provided = r.URL.Query().Get("clientSecret")
+	}
 	allowed := false
 	for _, a := range apps.Apps {
 		if a.ClientID == system && a.User == user {
+			if a.ClientSecret == "" || provided == "" || subtle.ConstantTimeCompare([]byte(provided), []byte(a.ClientSecret)) != 1 {
+				http.Error(w, "clientSecret invalid", http.StatusUnauthorized)
+				return
+			}
 			allowed = true
 			break
 		}

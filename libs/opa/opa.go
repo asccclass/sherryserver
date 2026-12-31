@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	SherryServer "github.com/asccclass/sherryserver"
 	"github.com/golang-jwt/jwt/v5"
@@ -43,8 +44,16 @@ func (app *SryOpa) AddRouter(router *mux.Router) {
 	router.HandleFunc("/authorize", app.CheckRightsFromWeb).Methods(http.MethodPost)
 }
 
+const opaTokenAudience = "sherryserver-opa"
+
 func (app *SryOpa) newToken(system, user string) (string, error) {
-	return jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"iss": system, "sub": user}).SignedString([]byte(app.Secret))
+	claims := jwt.MapClaims{
+		"iss": system,
+		"sub": user,
+		"aud": opaTokenAudience,
+		"exp": time.Now().Add(15 * time.Minute).Unix(),
+	}
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(app.Secret))
 }
 
 func (app *SryOpa) parseToken(token string) (jwt.MapClaims, error) {
@@ -64,7 +73,32 @@ func (app *SryOpa) parseToken(token string) (jwt.MapClaims, error) {
 	if !ok {
 		return nil, fmt.Errorf("invalid JWT claims")
 	}
+	if err := validateOPAClaims(claims); err != nil {
+		return nil, err
+	}
 	return claims, nil
+}
+
+// validateOPAClaims 要求 exp 存在且未過期、aud 必須為 opaTokenAudience、iss/sub 非空。
+func validateOPAClaims(claims jwt.MapClaims) error {
+	exp, err := claims.GetExpirationTime()
+	if err != nil || exp == nil {
+		return fmt.Errorf("JWT missing exp")
+	}
+	if time.Now().Unix() >= exp.Unix() {
+		return fmt.Errorf("JWT expired")
+	}
+	aud, err := claims.GetAudience()
+	if err != nil || len(aud) == 0 || aud[0] != opaTokenAudience {
+		return fmt.Errorf("JWT audience mismatch")
+	}
+	if _, ok := claims["iss"].(string); !ok || claims["iss"] == "" {
+		return fmt.Errorf("JWT missing iss")
+	}
+	if _, ok := claims["sub"].(string); !ok || claims["sub"] == "" {
+		return fmt.Errorf("JWT missing sub")
+	}
+	return nil
 }
 
 func bearer(r *http.Request) (string, error) {
