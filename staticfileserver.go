@@ -5,7 +5,6 @@ package SherryServer
 */
 
 import (
-	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -58,29 +57,21 @@ func (h StaticFileServer) GetHeader(r *http.Request, data interface{}) {
 }
 
 func (h StaticFileServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	path, err := filepath.Abs(r.URL.Path)
-	if err != nil {
-		fmt.Println("static server path error")
-		http.Error(w, err.Error(), http.StatusBadRequest) // 400 bad request
+	// 直接回應檔案；不寫入全域 DefaultServeMux（重複呼叫會 panic）。
+	fs := http.FileServer(http.Dir(h.StaticPath))
+	// 以 Join + Stat 判斷檔案是否存在；http.Dir 會自行處理 .. 與根目錄邊界。
+	path := filepath.Join(h.StaticPath, filepath.Clean("/"+r.URL.Path))
+	if _, err := os.Stat(path); err == nil {
+		fs.ServeHTTP(w, r)
 		return
 	}
-	path = filepath.Join(h.StaticPath, path)
-	_, err = os.Stat(path)
-	if os.IsNotExist(err) {
-		if r.TLS == nil && r.Header.Get("X-Forwarded-Proto") != "https" {
-			// 改為直接回傳 403 Forbidden，避免依賴可被偽造的 r.Host 導致 Open Redirect 漏洞
-			http.Error(w, "HTTPS required", http.StatusForbidden)
-			return
-		}
-		w.Header().Set("Strict-Transport-Security", "max-age=63072000; includeSubDomains")
-		http.ServeFile(w, r, filepath.Join(h.StaticPath, h.IndexPath))
-		return
-	} else if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError) // 500 internal server error
+	if r.TLS == nil && r.Header.Get("X-Forwarded-Proto") != "https" {
+		// 改為直接回傳 403 Forbidden，避免依賴可被偽造的 r.Host 導致 Open Redirect 漏洞
+		http.Error(w, "HTTPS required", http.StatusForbidden)
 		return
 	}
-	fs := http.FileServer(http.Dir(h.StaticPath)) // .ServeHTTP(w, r)  // return Handler
-	http.Handle("/", http.StripPrefix("/", fs))
+	w.Header().Set("Strict-Transport-Security", "max-age=63072000; includeSubDomains")
+	http.ServeFile(w, r, filepath.Join(h.StaticPath, h.IndexPath))
 }
 
 func (app *StaticFileServer) AddRouter(router *http.ServeMux) {
