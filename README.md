@@ -59,7 +59,7 @@ DocumentRoot=www/html
 TemplateRoot=www/template
 # 必填：自行產生至少 32 bytes 隨機金鑰，見 README.md。
 SessionCookieAuthKey=
-# 選填：長度必須剛好 16、24 或 32 bytes。
+# 必填：長度必須剛好 16、24 或 32 bytes（用於加密 session cookie）。
 # SessionCookieEncryptionKey=
 OriginAllowList=http://localhost:8080
 AllowMethods=POST;GET;DELETE;PUT
@@ -157,7 +157,7 @@ go run .
 | `DocumentRoot` | 否 | `www/html`（標準範例 server.go 內） | 靜態檔案目錄 |
 | `TemplateRoot` | 否 | `www/template`（標準範例 server.go 內） | 模板目錄 |
 | `SessionCookieAuthKey` | 是 | — | Cookie 簽章金鑰，至少 32 bytes 隨機值 |
-| `SessionCookieEncryptionKey` | 否 | — | Cookie 加密金鑰，長度須為 16、24 或 32 bytes |
+| `SessionCookieEncryptionKey` | 是 | — | Cookie 加密金鑰，長度須為 16、24 或 32 bytes |
 | `OriginAllowList` | 否 | 空清單 | 允許的來源，以 `;` 分隔 |
 | `AllowMethods` | 否 | 空清單 | 允許的 HTTP 方法，以 `;` 分隔 |
 | `TLSAutoEnabled` | 否 | `false` | 是否啟用自動 TLS |

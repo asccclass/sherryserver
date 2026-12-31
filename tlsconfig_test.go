@@ -34,8 +34,8 @@ func TestTLSSettings(t *testing.T) {
 	}{
 		{"default HTTP", nil, "http", ""},
 		{"disabled ignores auto settings", map[string]string{"TLSAutoEnabled": "false", "TLSAutoDomains": "bad", "TLSAutoAcceptTOS": "bad", "TLSAutoCacheDir": "unused"}, "http", ""},
-		{"legacy partial cert", map[string]string{"sslCertification": "cert.pem"}, "http", ""},
-		{"legacy partial key", map[string]string{"sslKeyfile": "key.pem"}, "http", ""},
+		{"legacy partial cert", map[string]string{"sslCertification": "cert.pem"}, "", "must be set together"},
+		{"legacy partial key", map[string]string{"sslKeyfile": "key.pem"}, "", "must be set together"},
 		{"legacy HTTPS", map[string]string{"sslKeyfile": "key.pem", "sslCertification": "cert.pem"}, "file-tls", ""},
 		{"boolean", map[string]string{"TLSAutoEnabled": "perhaps"}, "", "TLSAutoEnabled"},
 		{"conflicting cert", map[string]string{"TLSAutoEnabled": "true", "sslCertification": "cert.pem"}, "", "conflicts"},
@@ -186,7 +186,7 @@ func TestNewServerTLSValidationAndSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("SessionCookieAuthKey", strings.Repeat("x", 32))
-	t.Setenv("SessionCookieEncryptionKey", "")
+	t.Setenv("SessionCookieEncryptionKey", strings.Repeat("y", 32))
 	t.Setenv("TLSAutoEnabled", "true")
 	t.Setenv("sslKeyfile", "conflict")
 	if _, err := NewServer(":8080", "", ""); err == nil || !strings.Contains(err.Error(), "conflicts") {
