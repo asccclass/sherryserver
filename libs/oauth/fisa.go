@@ -5,14 +5,13 @@
 package Oauth
 
 import (
-	// "os"
-	// "io"
 	"encoding/json"
 	"fmt"
 	"github.com/golang-jwt/jwt/v5"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -46,20 +45,50 @@ func (w *CustomResponseWriter) Header() http.Header {
 	return w.RecordedHeaders
 }
 
-// Step 0. Url Fetch
+// Step 0. Url Fetch（GET，用於不含祕密的請求）
 func (app *Oauth2) UrlFetch(urlz string, params map[string]string) ([]byte, error) {
 	query := url.Values{}
 	for key, value := range params {
 		query.Add(key, value)
 	}
-	urlWithParams := fmt.Sprintf("%s?%s", urlz, query.Encode())
-	response, err := http.Get(urlWithParams)
+	return app.fetchGET(fmt.Sprintf("%s?%s", urlz, query.Encode()))
+}
+
+// fetchGET 以 10 秒 timeout 發 GET，回應上限 1 MiB。
+func (app *Oauth2) fetchGET(urlz string) ([]byte, error) {
+	client := &http.Client{Timeout: 10 * time.Second}
+	response, err := client.Get(urlz)
 	if err != nil {
 		return nil, err
 	}
 	defer response.Body.Close()
-	// 讀取回應的內容
-	body, err := ioutil.ReadAll(response.Body)
+	body, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
+	if err != nil {
+		return nil, err
+	}
+	return body, nil
+}
+
+// fetchPOST 以 application/x-www-form-urlencoded 送出參數（避免 client_secret
+// 出現在 URL、代理或日誌），10 秒 timeout，回應上限 1 MiB。
+func (app *Oauth2) fetchPOST(urlz string, params map[string]string) ([]byte, error) {
+	form := url.Values{}
+	for key, value := range params {
+		form.Set(key, value)
+	}
+	client := &http.Client{Timeout: 10 * time.Second}
+	req, err := http.NewRequest(http.MethodPost, urlz, strings.NewReader(form.Encode()))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Accept", "application/json")
+	response, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
 	if err != nil {
 		return nil, err
 	}
@@ -75,8 +104,8 @@ func (app *Oauth2) GetFISAAccessToken(code string) (*AccessToken, error) {
 		"redirect_uri":  app.RedirectUri,
 		"code":          code,
 	}
-	// 讀取回應的內容
-	body, err := app.UrlFetch(app.TokenUrl, params)
+	// 以 POST 取得 token，避免 client_secret 出現在 URL。
+	body, err := app.fetchPOST(app.TokenUrl, params)
 	if err != nil {
 		return nil, err
 	}
