@@ -1,0 +1,14 @@
+# SMTP 寄信設定樣板
+# 使用方式：複製本檔為同目錄的 envfile，再填入自己的值：
+#   cp libs/mail/envfile.example libs/mail/envfile
+# envfile 只留本機，不提交；系統環境變數優先於 envfile。
+# 若已設定 smtp_accounts.json，則以該檔的帳號為主，下列設定只作備用。
+
+# SMTP 伺服器主機（預設：smtp.gmail.com）
+mailHost=smtp.gmail.com
+# SMTP 連接埠（預設：587）
+smtpPort=587
+# 登入用 Email（例如：replace-with-your-email@gmail.com）
+smtpEmail=
+# SMTP 密碼或應用程式密碼（不要填入真實值於本樣板）
+smtpPassword=

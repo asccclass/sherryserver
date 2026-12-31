@@ -4,5 +4,5 @@ lib/register/*
 old
 x
 
-# 實際設定留本機，樣板使用 envfile.example。
-envfile
+# 實際設定留本機（任何目錄的 envfile），樣板使用 envfile.example。
+**/envfile
