@@ -1,12 +1,12 @@
 package MailService
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
-	"math/rand"
+	"math/big"
 	"os"
 	"strconv"
-	"time"
 )
 
 type Config struct {
@@ -57,9 +57,12 @@ func (app *SMTPMail) SelectMinCntConfig() (*SMTPAccount, error) {
 	if numMinConfigs == 0 { // 理論上不會發生，除非數據在尋找最小和收集最小之間被修改
 		return nil, fmt.Errorf("未找到任何最小 Cnt 組態")
 	}
-	r := rand.New(rand.NewSource(time.Now().UnixNano()))
-	randomIndex := r.Intn(numMinConfigs)   // 隨機選擇一個索引
-	return minCntConfigs[randomIndex], nil // 返回選中的組態
+	// 用 crypto/rand 挑選，避免可預測的 math/rand 種子
+	idx, err := rand.Int(rand.Reader, big.NewInt(int64(numMinConfigs)))
+	if err != nil {
+		return nil, fmt.Errorf("選擇 SMTP 組態失敗: %w", err)
+	}
+	return minCntConfigs[idx.Int64()], nil // 返回選中的組態
 }
 
 func (app *SMTPMail) LoadConfig() (*Config, error) {
