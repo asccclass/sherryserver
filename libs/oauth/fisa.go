@@ -211,7 +211,8 @@ func (app *Oauth2) FISAAuthenticate(w http.ResponseWriter, r *http.Request, code
 func (app *Oauth2) FISAAuthorize(w http.ResponseWriter, r *http.Request) {
 	state, err := app.State(32)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		// 對外只回通用訊息，細節不洩漏
+		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 	url := fmt.Sprintf("%s?client_id=%s&redirect_uri=%s&response_type=code&scope=%s&state=%s", app.Endpoint, app.ClientID, app.RedirectUri, app.Scopes, state)

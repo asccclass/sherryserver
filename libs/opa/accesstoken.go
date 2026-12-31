@@ -3,7 +3,6 @@ package SryOPA
 import (
 	"crypto/subtle"
 	"encoding/json"
-	"fmt"
 	"net/http"
 )
 
@@ -20,22 +19,23 @@ type ApplicationRecords struct {
 func (app *SryOpa) getAccessTokenFromWeb(w http.ResponseWriter, r *http.Request) {
 	clientToken, err := bearer(r)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusUnauthorized)
+		// 對外只回通用訊息，細節不洩漏
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 	claims, err := app.parseToken(clientToken)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusUnauthorized)
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 	content, err := app.ReadPolicy(app.OpaFile)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 	var apps ApplicationRecords
 	if err = json.Unmarshal(content, &apps); err != nil {
-		http.Error(w, fmt.Sprintf("app unmarshal error: %v", err), http.StatusInternalServerError)
+		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 	system, _ := claims["iss"].(string)
@@ -62,7 +62,7 @@ func (app *SryOpa) getAccessTokenFromWeb(w http.ResponseWriter, r *http.Request)
 	}
 	token, err := app.newToken(system, user)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=UTF-8")

@@ -78,7 +78,8 @@ func (app *SryOpa) CheckRightsFromMiddleWare(_ http.ResponseWriter, r *http.Requ
 
 func (app *SryOpa) CheckRightsFromWeb(w http.ResponseWriter, r *http.Request) {
 	if err := app.CheckRightsFromMiddleWare(w, r); err != nil {
-		http.Error(w, err.Error(), http.StatusUnauthorized)
+		// 對外只回通用訊息，細節不洩漏
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

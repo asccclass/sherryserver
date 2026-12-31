@@ -108,7 +108,8 @@ func (app *Server) gracefulShutdown() {
 	defer cancel()
 	app.Server.SetKeepAlivesEnabled(false)
 	if err := app.Server.Shutdown(ctx); err != nil {
-		app.Logger.Fatal("Could not gracefully shutdown the server", zap.Error(err))
+		// library 不得以 Fatal（os.Exit）終止主程式，改用 Error 記錄
+		app.Logger.Error("Could not gracefully shutdown the server", zap.Error(err))
 	}
 	app.Logger.Info("Server stopped")
 	// os.Exit(0)
@@ -118,7 +119,8 @@ func (app *Server) gracefulShutdown() {
 func (app *Server) Start() {
 	plan, err := app.prepareTLS()
 	if err != nil {
-		app.Logger.Fatal("TLS initialization failed", zap.Error(err))
+		// library 不得以 Fatal（os.Exit）終止主程式，改用 Error 記錄
+		app.Logger.Error("TLS initialization failed", zap.Error(err))
 		return
 	}
 	addr := app.Server.Addr
@@ -127,13 +129,15 @@ func (app *Server) Start() {
 	}
 	listener, err := net.Listen("tcp", addr)
 	if err != nil {
-		app.Logger.Fatal("Listen failed", zap.Error(err), zap.String("addr", app.Server.Addr))
+		// library 不得以 Fatal（os.Exit）終止主程式，改用 Error 記錄
+		app.Logger.Error("Listen failed", zap.Error(err), zap.String("addr", app.Server.Addr))
 		return
 	}
 	defer app.gracefulShutdown()
 	go func() {
 		if err := plan.serve(app.Server, listener); err != nil && err != http.ErrServerClosed {
-			app.Logger.Fatal(err.Error(), zap.String("addr", app.Server.Addr))
+			// library 不得以 Fatal（os.Exit）終止主程式，改用 Error 記錄
+			app.Logger.Error("serve failed", zap.Error(err), zap.String("addr", app.Server.Addr))
 		}
 	}()
 	fields := []zap.Field{zap.String("addr", listener.Addr().String()), zap.String("mode", plan.mode())}
