@@ -27,7 +27,7 @@ ls docs examples
 
 ## 2. 環境與驗證指令
 
-- Go 版本以 `go.mod` 為準，目前為 Go 1.27.4。
+- Go 版本以 `go.mod` 為準，目前為 Go 1.27.5。
 - 每次修改後 MUST 全部通過：
 
 ```sh
@@ -55,7 +55,7 @@ cd examples/youtube-live-chat && go build ./... && go test ./...
 | `libs/` | 可選功能模組（例如 `libs/dblogin`） | 新功能一律放這裡 |
 | `examples/basic/` | 標準應用與下游 AI 指引 | 修改時同步 README |
 | `examples/` | 可執行範例，各有自己的 README | 不可被根 package import |
-| `docs/` | 設計文件（`tsl.md`、`websocket.md`） | 行為變更時同步更新 |
+| `docs/` | 設計文件（含 `tsl.md`、`websocket.md`、`application-conventions.md` 與安全性文件） | 行為變更時同步更新 |
 
 ## 4. 公開 API
 
@@ -71,7 +71,7 @@ cd examples/youtube-live-chat && go build ./... && go test ./...
 | `StaticFileServer.FixPrefix` | `func (h StaticFileServer) FixPrefix(prefix string) string` | 正規化 URL prefix |
 | `StaticFileServer.GetHeader` | `func (h StaticFileServer) GetHeader(r *http.Request, data interface{})` | 依 struct tag 將 request header 寫入結構 |
 | `StaticFileServer.ServeHTTP` | `func (h StaticFileServer) ServeHTTP(w http.ResponseWriter, r *http.Request)` | 實作 `http.Handler` |
-| `AhoCorasick` / `TrieNode` | 公開型別 | 允許清單的多模式比對結構；建構與操作方法為 `NewAhoCorasick`、`AddPattern(s)`、`Search`、`GetPattern` |
+| `AhoCorasick` / `TrieNode` | 公開型別 | 允許清單的多模式比對結構；建構與操作方法為 `NewAhoCorasick`、`AddPattern`、`AddPatterns`、`ContainsExact`、`Search`、`GetPattern` |
 | `HttpWriter` / `HttpWriterFlusher` | 公開型別 | 包裝 `http.ResponseWriter` 並保留可用的 `http.Flusher`；由 `NewHttpWriter` 建立 |
 | `Register_Header` | 公開結構 | `GetHeader` 的 header tag 範例結構 |
 | `libs/dblogin` | `func NewDBLoginService(*Server) (*DBLoginService, error)` | 資料庫登入服務，透過 `AddRouter(*http.ServeMux)` 註冊路由 |
@@ -103,7 +103,7 @@ cd examples/youtube-live-chat && go build ./... && go test ./...
 | `SOCKETIO_AUTH_TOKEN` | `libs/socketio` 啟用時必填 | — | 未設定時所有 socketio 請求皆拒絕；以 `Authorization: Bearer` 或 `?token=` 驗證 |
 | `NTFY_AUTH_TOKEN` | `libs/ntfy` 啟用時必填 | — | 未設定時 `POST /ntfy/send` 皆回 401；以 `Authorization: Bearer` 或 `?token=` 驗證 |
 | `SSEServerURL` | 否 | 空字串 | `libs/errorexecuter`；未設定時略過 SSE 通知 |
-| `ErrorLineNotifyToken` | 否 | 原始碼內既有相容預設值 | `libs/errorexecuter`；部署時應明確設定，後續宜移除舊預設值 |
+| `ErrorLineNotifyToken` | 使用 `NewErrorExecuter` 時必填 | — | 未設定時建構函式回傳錯誤，`NewServer` 仍可建立，但 `Server.Error` 為 `nil` |
 | `ErrorLineNotifyURL` | 否 | `https://notify-api.line.me/api/notify` | `libs/errorexecuter` |
 | `ActionScriptURL` | 否 | 空字串 | `libs/errorexecuter` |
 | `ServerURL` | 否 | `http://localhost:8080` | `libs/mail/config.go` |

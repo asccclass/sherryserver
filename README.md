@@ -13,7 +13,7 @@
 
 ## 需求
 
-- Go 1.27.4 以上（以 `go.mod` 為準）
+- Go 1.27.5 以上（以 `go.mod` 為準）
 
 ## 安裝
 
@@ -167,6 +167,7 @@ go run .
 | `TLSAutoEmail` | 否 | — | ACME 帳號 Email |
 | `TLSAutoDirectoryURL` | 否 | 正式 CA | ACME directory URL |
 | `sslCertification`、`sslKeyfile` | 固定憑證時，兩者皆必填 | — | 憑證與私鑰路徑 |
+| `ErrorLineNotifyToken` | 使用 `NewErrorExecuter` 時必填 | — | 未設定時 `NewServer` 建立的 `Server.Error` 為 `nil` |
 | `SOCKETIO_AUTH_TOKEN` | `libs/socketio` 啟用時 | — | 未設定時所有 socketio 請求皆拒絕；以 `Authorization: Bearer` 或 `?token=` 驗證 |
 | `NTFY_AUTH_TOKEN` | `libs/ntfy` 啟用時 | — | 未設定時 `POST /ntfy/send` 皆回 401；以 `Authorization: Bearer` 或 `?token=` 驗證 |
 
@@ -178,7 +179,7 @@ go run .
 
 | 模式 | 設定 |
 |---|---|
-| HTTP | `TLSAutoEnabled=false`，不提供完整固定憑證路徑 |
+| HTTP | `TLSAutoEnabled=false`，兩個固定憑證變數皆留空 |
 | 固定憑證 HTTPS | `TLSAutoEnabled=false`，提供 `sslCertification` 與 `sslKeyfile` |
 | 自動取得與續期 HTTPS | `TLSAutoEnabled=true`，填妥自動 TLS 設定，並移除兩個固定憑證變數 |
 
